@@ -1,0 +1,133 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Dasbor sentimen AQUA</title>
+<meta name="claude:search" content="Dasbor interaktif sentimen dan topik untuk 1.333 post media sosial tentang AQUA (Threads, Instagram, TikTok, X). Filter platform, model LLM (konsensus, Claude, GPT, Grok), relevansi, topik dan sentimen. Timeline, bar chart, perbandingan model, dan daftar post dengan pratinjau kutipan serta tautan ke post asli. Data baru bisa dimuat dari file JSON.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f0;--card:#fff;--text:#1d1d1b;--muted:#6b6a63;--line:#e3e1d8;--on:#2a6fdb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15161a;--card:#1e2026;--text:#ecebe6;--muted:#a3a29a;--line:#33353c;--on:#6ea2ff}}
+:root[data-theme="dark"]{--bg:#15161a;--card:#1e2026;--text:#ecebe6;--muted:#a3a29a;--line:#33353c;--on:#6ea2ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 32px}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px}
+p.sub{margin:0 0 12px;color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 24px}label.l{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button,.btn{font:inherit;font-size:13px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer}
+.seg button.on{background:var(--on);border-color:var(--on);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.kpi b{display:block;font-size:24px}.kpi span{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.cv{position:relative;height:300px}.note{font-size:12.5px;color:var(--muted);margin:4px 0 0}
+.post{border-top:1px solid var(--line);padding:10px 0}.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--muted);margin:3px 0}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;background:var(--line);color:var(--text);font-size:12px}
+.prev{margin:4px 0;white-space:pre-wrap;word-break:break-word}.why{margin:2px 0;font-size:13px;color:var(--muted)}.mp{font-size:12px}
+a{color:var(--on)}input[type=search]{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);min-width:200px}
+</style></head><body><main>
+<h1>Dasbor sentimen AQUA</h1><p class="sub" id="sub"></p>
+<div style="margin-bottom:12px"><label class="btn">Muat data baru (JSON)<input type="file" id="file" accept=".json,application/json" hidden></label> <span class="note" id="src"></span></div>
+<div class="card ctl"><div><label class="l">Platform</label><div class="seg" id="c-plat"></div></div><div><label class="l">Model</label><div class="seg" id="c-model"></div></div>
+<div><label class="l">Relevansi</label><div class="seg" id="c-rel"></div></div><div><label class="l">Skala waktu</label><div class="seg" id="c-gran"></div></div><div><label class="l">Tampilan</label><div class="seg" id="c-mode"></div></div></div>
+<div class="card"><label class="l">Topik: klik untuk menyembunyikan atau menampilkan (angka = jumlah post pada filter platform dan relevansi)</label><div class="seg" id="c-top"></div></div>
+<div class="kpis" id="kpis"></div>
+<div class="card"><h2>Timeline sentimen</h2><div class="cv"><canvas id="tl"></canvas></div><p class="note" id="n-tl"></p></div>
+<div class="grid"><div class="card"><h2>Total sentimen (klik batang untuk memfilter daftar post)</h2><div class="cv"><canvas id="bs"></canvas></div></div>
+<div class="card"><h2>Topik utama dan sentimennya</h2><div class="cv" id="wt"><canvas id="bt"></canvas></div></div></div>
+<div class="card"><h2>Perbandingan model (mengikuti filter platform, relevansi, dan topik)</h2><div class="cv" style="height:230px"><canvas id="bm"></canvas></div><p class="note">Model yang sama bisa memberi proporsi sentimen yang berbeda jauh. Anggap angka satu model sebagai estimasi; konsensus adalah suara terbanyak dari ketiganya. Filter topik memakai label topik milik masing-masing model.</p></div>
+<div class="card"><h2>Daftar post <span class="note" id="cnt"></span></h2>
+<div class="ctl" style="margin-bottom:8px"><div><label class="l">Sentimen menurut model terpilih (atau ada model yang menandai negatif)</label><div class="seg" id="c-sent"></div></div><div><label class="l">Cari kata</label><input type="search" id="q" placeholder="kutipan, alasan, atau URL"></div></div>
+<div id="list"></div><p><button class="btn" id="more">Tampilkan lagi</button></p>
+<p class="note">Pratinjau berasal dari kutipan bukti dan alasan yang ditulis model. Kalau data memuat kolom <code>text</code> atau <code>caption</code>, teks aslinya yang ditampilkan.</p></div>
+</main>
+<script type="application/json" id="data">[]</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script>
+const SN={positive:'Positif',neutral:'Netral',mixed:'Campuran',negative:'Negatif',unavailable:'Tidak tersedia'};
+const SCOL={positive:'#2e9e6b',neutral:'#8a93a6',mixed:'#e0a030',negative:'#d6453d',unavailable:'#c9c7bd'};
+const PN={x:'X',threads:'Threads',tiktok:'TikTok',instagram:'Instagram'},MN={consensus:'Konsensus',claude:'Claude',gpt:'GPT',grok:'Grok'};
+const TN={event_and_sponsorship:'Event & sponsorship',brand_campaign:'Kampanye brand',general_brand_mention:'Sebutan brand umum',price_and_promotion:'Harga & promo',taste_and_consumption:'Rasa & konsumsi',packaging_and_sizes:'Kemasan & ukuran',product_quality:'Kualitas produk',delivery_and_ordering:'Pesan-antar',availability_and_distribution:'Ketersediaan & distribusi',complaint_or_incident:'Keluhan & insiden',health_and_hydration:'Kesehatan & hidrasi',comparison_with_competitor:'Banding dengan kompetitor',sustainability_and_environment:'Lingkungan',corporate_and_business:'Korporasi & bisnis',customer_service:'Layanan pelanggan',unclear:'Tidak jelas',unrelated:'Tidak relevan'};
+const $=id=>document.getElementById(id),css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const nm=(o,k)=>o[k]||k,ch={};let D,st;
+const h=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p||{});k.flat().forEach(x=>e.append(x));return e};
+function setData(raw){
+  const arr=Array.isArray(raw)?raw:(Object.values(raw).find(Array.isArray)||[]);
+  const isM=(r,k)=>r[k]&&typeof r[k]==='object'&&!Array.isArray(r[k])&&r[k].overall_sentiment;
+  const models=[...new Set(arr.flatMap(r=>Object.keys(r).filter(k=>isM(r,k))))].sort((a,b)=>a==='consensus'?-1:b==='consensus'?1:a<b?-1:1);
+  const ord=(set,pref)=>[...pref.filter(x=>set.has(x)),...[...set].filter(x=>!pref.includes(x)).sort()];
+  const S=new Set(['unavailable']),Rl=new Set(['unrelated']),T=new Set(['unclear']),P=new Set();
+  arr.forEach(r=>{P.add(r.platform||'?');models.forEach(m=>{const x=r[m];if(!x)return;S.add(x.overall_sentiment?.label||'unavailable');Rl.add(x.relevance?.label||'unrelated');T.add(x.topic?.primary||'unclear')})});
+  const sens=ord(S,Object.keys(SN)),rels=ord(Rl,['relevant','possibly_relevant','unrelated']),tops=[...T].sort(),plats=ord(P,['x','threads','tiktok','instagram']);
+  const recs=arr.map(r=>({p:plats.indexOf(r.platform||'?'),date:(r.posted_at||'').slice(0,10),url:/^https?:\/\//.test(r.post_url||r.url||'')?(r.post_url||r.url):'',text:r.text||r.caption||'',
+    v:models.map(m=>{const x=r[m]||{},ss=x.source_sentiment||{};return{rel:rels.indexOf(x.relevance?.label||'unrelated'),sent:sens.indexOf(x.overall_sentiment?.label||'unavailable'),top:tops.indexOf(x.topic?.primary||'unclear'),
+      why:x.overall_sentiment?.rationale||'',ev:['caption','ocr','asr'].map(s=>ss[s]?.evidence).filter(Boolean).join(' · '),rev:!!x.needs_review}})}));
+  D={recs,models,sens,rels,tops,plats,dates:recs.map(r=>r.date).filter(Boolean).sort()};
+  st={plat:new Set(plats.map((_,i)=>i)),model:0,rel:'rel',gran:'month',mode:'count',top:new Set(tops.map((_,i)=>i)),sent:null,q:'',n:25};
+  $('sub').textContent=recs.length.toLocaleString('id-ID')+' post · '+plats.map(p=>nm(PN,p)).join(', ')+' · model: '+models.map(m=>nm(MN,m)).join(', ');
+  draw();
+}
+const relOk=(m,r)=>{const l=D.rels[r.v[m].rel];return st.rel==='rel'?l==='relevant':st.rel==='relp'?l!=='unrelated':true};
+const sel=m=>D.recs.filter(r=>st.plat.has(r.p)&&relOk(m,r)&&st.top.has(r.v[m].top));
+const cnt=(rs,m)=>{const c=D.sens.map(()=>0);rs.forEach(r=>c[r.v[m].sent]++);return c};
+const pct=(c,n)=>n?Math.round(1000*c/n)/10:0,sum=a=>a.reduce((x,y)=>x+y,0);
+const mkc=(id,cfg)=>{ch[id]&&ch[id].destroy();ch[id]=new Chart($(id),cfg)};
+function bucket(s){if(st.gran==='month')return s.slice(0,7);const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)}
+function labels(){if(!D.dates.length)return[];const mo=st.gran==='month',a=bucket(D.dates[0]),b=bucket(D.dates[D.dates.length-1]),out=[];
+  let d=new Date((mo?a+'-01':a)+'T00:00:00Z');const e=new Date((mo?b+'-01':b)+'T00:00:00Z');
+  while(d<=e){out.push(mo?d.toISOString().slice(0,7):d.toISOString().slice(0,10));mo?d.setUTCMonth(d.getUTCMonth()+1):d.setUTCDate(d.getUTCDate()+7)}return out}
+function seg(id,items,get,set){const el=$(id);el.replaceChildren();items.forEach(([k,t])=>el.append(h('button',{textContent:t,className:get(k)?'on':'',onclick:()=>{set(k);draw()}})))}
+function ui(){
+  const n=D.plats.map(()=>0);D.recs.forEach(r=>n[r.p]++);const m=st.model;
+  seg('c-plat',D.plats.map((p,i)=>[i,nm(PN,p)+' · '+n[i]]),k=>st.plat.has(k),k=>{st.plat.has(k)?(st.plat.size>1&&st.plat.delete(k)):st.plat.add(k)});
+  seg('c-model',D.models.map((x,i)=>[i,nm(MN,x)]),k=>st.model===k,k=>st.model=k);
+  seg('c-rel',[['rel','Relevan saja'],['relp','Relevan + mungkin'],['all','Semua']],k=>st.rel===k,k=>st.rel=k);
+  seg('c-gran',[['month','Bulan'],['week','Minggu']],k=>st.gran===k,k=>st.gran=k);
+  seg('c-mode',[['count','Jumlah'],['share','Persentase']],k=>st.mode===k,k=>st.mode=k);
+  const tc={};D.recs.filter(r=>st.plat.has(r.p)&&relOk(m,r)).forEach(r=>{const t=r.v[m].top;tc[t]=(tc[t]||0)+1});
+  const ks=Object.keys(tc).map(Number).sort((a,b)=>tc[b]-tc[a]);
+  seg('c-top',[['all','Semua topik'],['none','Kosongkan'],...ks.map(k=>[k,nm(TN,D.tops[k])+' · '+tc[k]])],k=>typeof k==='number'&&st.top.has(k),
+    k=>{if(k==='all')D.tops.forEach((_,i)=>st.top.add(i));else if(k==='none')st.top.clear();else st.top.has(k)?st.top.delete(k):st.top.add(k)});
+  seg('c-sent',[[null,'Semua'],...D.sens.map((s,i)=>[i,nm(SN,s)]),['anyneg','Ada model yang negatif']],k=>st.sent===k,k=>{st.sent=k;st.n=25});
+}
+function posts(rs,m){
+  let a=rs;const ni=D.sens.indexOf('negative');
+  if(st.sent==='anyneg')a=a.filter(r=>r.v.some(v=>v.sent===ni));else if(st.sent!==null)a=a.filter(r=>r.v[m].sent===st.sent);
+  const q=st.q.trim().toLowerCase();if(q)a=a.filter(r=>(r.text+' '+r.v[m].ev+' '+r.v[m].why+' '+r.url).toLowerCase().includes(q));
+  a=a.slice().sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:0);
+  $('cnt').textContent='· '+a.length.toLocaleString('id-ID')+' post sesuai filter';
+  const box=$('list');box.replaceChildren();
+  a.slice(0,st.n).forEach(r=>{const v=r.v[m],sl=D.sens[v.sent],pill=(t,c)=>{const e=h('span',{className:'pill',textContent:t});if(c){e.style.background=c;e.style.color='#fff'}return e};
+    box.append(h('div',{className:'post'},
+      h('div',{className:'meta'},pill(nm(PN,D.plats[r.p])),h('span',{textContent:r.date||'tanpa tanggal'}),pill(nm(SN,sl),SCOL[sl]||'#999'),pill(nm(TN,D.tops[v.top])),...(r.v.some(x=>x.rev)?[pill('perlu review')]:[])),
+      h('p',{className:'prev',textContent:(r.text||v.ev||'(tidak ada kutipan teks pada data ini)').slice(0,360)}),
+      ...(v.why?[h('p',{className:'why',textContent:'Alasan: '+v.why})]:[]),
+      h('div',{className:'meta'},...D.models.map((mm,i)=>h('span',{className:'mp',textContent:nm(MN,mm)+': '+nm(SN,D.sens[r.v[i].sent])})),...(r.url?[h('a',{href:r.url,target:'_blank',rel:'noopener noreferrer',textContent:'Buka post ↗'})]:[])))) });
+  $('more').style.display=a.length>st.n?'':'none';
+}
+function draw(){
+  ui();Chart.defaults.color=css('--muted');Chart.defaults.borderColor=css('--line');Chart.defaults.font.family='system-ui,sans-serif';
+  const m=st.model,rs=sel(m),share=st.mode==='share',c=cnt(rs,m),n=rs.length,SC=D.sens.map(s=>SCOL[s]||'#999'),SL=D.sens.map(s=>nm(SN,s));
+  const pi=D.sens.indexOf('positive'),ni=D.sens.indexOf('negative');
+  $('kpis').innerHTML=[[n.toLocaleString('id-ID'),'post dalam filter'],[pct(c[pi],n)+'%','positif'],[pct(c[ni],n)+'%','negatif'],[pct(rs.filter(r=>r.v[0].rev).length,n)+'%','perlu review (konsensus)']].map(([a,b])=>'<div class="kpi"><b>'+a+'</b><span>'+b+'</span></div>').join('');
+  const nod=D.recs.filter(r=>!r.date).length;
+  $('n-tl').textContent=(nod?'Post tanpa tanggal ('+nod+') tidak tampil di timeline tetapi tetap dihitung di bar chart. ':'')+'Volume per periode bisa sangat tidak merata; untuk membaca tren gunakan tampilan persentase.';
+  const L=labels(),B={};L.forEach(l=>B[l]=D.sens.map(()=>0));rs.forEach(r=>{if(r.date)B[bucket(r.date)][r.v[m].sent]++});
+  const ds=(L,get,tt)=>D.sens.map((s,i)=>({label:SL[i],backgroundColor:SC[i],data:L.map(l=>share?pct(get(l)[i],tt(l)):get(l)[i])}));
+  const tip=u=>({callbacks:{label:x=>x.dataset.label+': '+x.parsed[u]+(share?'%':'')}}),sc=ax=>({stacked:true,beginAtZero:true,max:share?100:undefined});
+  mkc('tl',{type:'bar',data:{labels:L,datasets:ds(L,l=>B[l],l=>sum(B[l]))},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:tip('y')},scales:{x:{stacked:true},y:sc()}}});
+  mkc('bs',{type:'bar',data:{labels:SL.map((s,i)=>s+' ('+c[i]+')'),datasets:[{data:share?c.map(x=>pct(x,n)):c,backgroundColor:SC}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,onClick:(e,els)=>{if(els.length){st.sent=els[0].index;st.n=25;draw();$('list').scrollIntoView({behavior:'smooth'})}},plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>x.parsed.x+(share?'%':'')}}},scales:{x:{beginAtZero:true}}}});
+  const T={};rs.forEach(r=>{const t=r.v[m].top;(T[t]=T[t]||D.sens.map(()=>0))[r.v[m].sent]++});
+  const keys=Object.keys(T).sort((a,b)=>sum(T[b])-sum(T[a]));
+  $('wt').style.height=Math.max(260,keys.length*26+90)+'px';
+  mkc('bt',{type:'bar',data:{labels:keys.map(k=>nm(TN,D.tops[k])+' ('+sum(T[k])+')'),datasets:D.sens.map((s,i)=>({label:SL[i],backgroundColor:SC[i],data:keys.map(k=>share?pct(T[k][i],sum(T[k])):T[k][i])}))},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:tip('x')},scales:{x:sc(),y:{stacked:true}}}});
+  const per=D.models.map((_,i)=>{const r=sel(i);return[cnt(r,i),r.length]});
+  mkc('bm',{type:'bar',data:{labels:D.models.map((x,i)=>nm(MN,x)+' (n='+per[i][1]+')'),datasets:D.sens.map((s,i)=>({label:SL[i],backgroundColor:SC[i],data:per.map(([cc,nn])=>pct(cc[i],nn))}))},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:x=>x.dataset.label+': '+x.parsed.x+'%'}}},scales:{x:{stacked:true,max:100},y:{stacked:true}}}});
+  posts(rs,m);
+}
+$('q').oninput=e=>{st.q=e.target.value;st.n=25;posts(sel(st.model),st.model)};
+$('more').onclick=()=>{st.n+=25;posts(sel(st.model),st.model)};
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{setData(JSON.parse(await f.text()));$('src').textContent='Sumber: '+f.name}catch(x){$('src').textContent='File tidak bisa dibaca: '+x.message}};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>D&&draw());
+const emb=JSON.parse($('data').textContent);
+if(emb.length){setData(emb);$('src').textContent='Sumber: data bawaan'}else $('sub').textContent='Belum ada data: muat file JSON hasil konsensus.';
+if(location.protocol.startsWith('http'))fetch('final_consensus_output.json').then(r=>r.ok?r.json():Promise.reject()).then(j=>{setData(j);$('src').textContent='Sumber: final_consensus_output.json'}).catch(()=>{});
+</script></body></html>
